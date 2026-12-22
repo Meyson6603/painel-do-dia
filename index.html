@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Dia</title>
+  <meta
+    name="description"
+    content="Dashboard web responsivo com cotações, previsão do tempo, consulta de CEP, feriados nacionais, estatísticas do IBGE, conselhos e fotos de cachorros usando 6 APIs públicas gratuitas."
+  />
+
+  <script>
+    if (localStorage.getItem('tema-painel') === 'escuro') {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="recipiente-pagina">
+    <header class="cabecalho-principal">
+      <div class="grupo-marca">
+        <div class="icone-marca" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+          </svg>
+        </div>
+        <div class="textos-marca">
+          <h1 class="titulo-principal">Painel do Dia</h1>
+          <p class="subtitulo-principal">Dados em tempo real reunidos de 6 APIs públicas gratuitas</p>
+        </div>
+      </div>
+
+      <div class="acoes-cabecalho">
+        <div class="selo-status" id="selo-status-apis">
+          <span class="bolinha-status" id="bolinha-status"></span>
+          <span id="status-apis">Conectando...</span>
+          <span class="separador-status">•</span>
+          <span id="horario-atualizacao">--:--</span>
+        </div>
+
+        <button type="button" id="botao-atualizar-tudo" class="botao botao-primario">
+          <svg class="icone-botao icone-girar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>Atualizar</span>
+        </button>
+
+        <button
+          type="button"
+          id="botao-alternar-tema"
+          class="botao botao-icone"
+          aria-label="Alternar entre modo claro e escuro"
+        >
+          <svg class="icone-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icone-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="barra-resumo" aria-label="Resumo rápido do dia">
+      <article class="cartao-resumo">
+        <span class="rotulo-resumo">Dólar comercial</span>
+        <div class="linha-valor-resumo">
+          <strong class="valor-resumo" id="resumo-dolar">--</strong>
+          <span class="variacao-badge neutro" id="resumo-dolar-variacao">--</span>
+        </div>
+      </article>
+
+      <article class="cartao-resumo">
+        <span class="rotulo-resumo" id="resumo-cidade">Clima agora</span>
+        <div class="linha-valor-resumo">
+          <strong class="valor-resumo" id="resumo-temperatura">--</strong>
+          <span class="detalhe-resumo" id="resumo-condicao">Carregando...</span>
+        </div>
+      </article>
+
+      <article class="cartao-resumo">
+        <span class="rotulo-resumo">Próximo feriado</span>
+        <div class="linha-valor-resumo">
+          <strong class="valor-resumo texto-truncado" id="resumo-feriado">--</strong>
+          <span class="detalhe-resumo" id="resumo-feriado-dias">--</span>
+        </div>
+      </article>
+
+      <article class="cartao-resumo">
+        <span class="rotulo-resumo">Consultas na sessão</span>
+        <div class="linha-valor-resumo">
+          <strong class="valor-resumo" id="contador-consultas">0</strong>
+          <span class="detalhe-resumo">6 APIs integradas</span>
+        </div>
+      </article>
+    </section>
+
+    <main class="grade-dashboard">
+      <section class="cartao cartao-largo" id="cartao-cotacoes">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Cotações &amp; Histórico</h2>
+              <span class="etiqueta-api etiqueta-esmeralda">AwesomeAPI</span>
+            </div>
+            <p class="subtitulo-cartao">Valores em reais e variação dos últimos 7 dias</p>
+          </div>
+
+          <div class="grupo-abas" id="seletor-moeda">
+            <button type="button" class="aba ativa" id="botao-moeda-usd" data-moeda="USD">USD</button>
+            <button type="button" class="aba" id="botao-moeda-eur" data-moeda="EUR">EUR</button>
+            <button type="button" class="aba" id="botao-moeda-btc" data-moeda="BTC">BTC</button>
+          </div>
+        </div>
+
+        <div class="lista-cotacoes" id="lista-cotacoes">
+          <div class="esqueleto esqueleto-mini-card"></div>
+          <div class="esqueleto esqueleto-mini-card"></div>
+          <div class="esqueleto esqueleto-mini-card"></div>
+        </div>
+
+        <div class="container-grafico" id="container-grafico-cotacoes">
+          <canvas id="grafico-cotacoes"></canvas>
+        </div>
+
+        <div class="barra-conversor">
+          <label class="rotulo-conversor" for="campo-valor-reais">Conversor rápido</label>
+          <div class="controles-conversor">
+            <div class="grupo-prefixo">
+              <span class="prefixo-campo">R$</span>
+              <input
+                type="number"
+                id="campo-valor-reais"
+                class="campo-texto campo-numero"
+                value="100"
+                min="0"
+                step="any"
+                inputmode="decimal"
+              />
+            </div>
+            <span class="seta-conversor">=</span>
+            <output class="resultado-conversao" id="resultado-conversao">--</output>
+          </div>
+        </div>
+
+        <div class="estado-erro oculto" id="erro-cotacoes"></div>
+      </section>
+
+      <section class="cartao cartao-medio" id="cartao-clima">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Previsão do Tempo</h2>
+              <span class="etiqueta-api etiqueta-ambar">Open-Meteo</span>
+            </div>
+            <p class="subtitulo-cartao">Condição atual e próximos 5 dias</p>
+          </div>
+        </div>
+
+        <form class="formulario-busca" id="formulario-clima" autocomplete="off">
+          <label class="apenas-leitor-tela" for="campo-cidade">Nome da cidade</label>
+          <input
+            type="text"
+            id="campo-cidade"
+            class="campo-texto"
+            placeholder="Buscar cidade (ex: Goiânia, São Paulo)..."
+            value="Goiânia"
+          />
+          <button type="submit" class="botao botao-contorno">Buscar</button>
+        </form>
+
+        <div class="conteudo-clima" id="conteudo-clima">
+          <div class="esqueleto esqueleto-clima"></div>
+          <div class="esqueleto esqueleto-linha"></div>
+          <div class="esqueleto esqueleto-linha"></div>
+          <div class="esqueleto esqueleto-linha"></div>
+        </div>
+      </section>
+
+      <section class="cartao cartao-largo" id="cartao-ibge">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Nomes no Brasil</h2>
+              <span class="etiqueta-api etiqueta-indigo">IBGE API</span>
+            </div>
+            <p class="subtitulo-cartao">Popularidade histórica por década segundo o Censo</p>
+          </div>
+        </div>
+
+        <form class="formulario-busca" id="formulario-nome" autocomplete="off">
+          <label class="apenas-leitor-tela" for="campo-nome-ibge">Digite um primeiro nome</label>
+          <input
+            type="text"
+            id="campo-nome-ibge"
+            class="campo-texto"
+            placeholder="Digite um nome (ex: Lucas, Ana, Maria)..."
+            value="Maria"
+          />
+          <button type="submit" class="botao botao-contorno">Consultar</button>
+        </form>
+
+        <div class="sugestoes-rapidas" id="sugestoes-nomes">
+          <button type="button" class="chip-sugestao" data-nome="Maria">Maria</button>
+          <button type="button" class="chip-sugestao" data-nome="Lucas">Lucas</button>
+          <button type="button" class="chip-sugestao" data-nome="Ana">Ana</button>
+          <button type="button" class="chip-sugestao" data-nome="Gabriel">Gabriel</button>
+          <button type="button" class="chip-sugestao" data-nome="Helena">Helena</button>
+        </div>
+
+        <div class="resumo-nome-ibge" id="resumo-nome-ibge">
+          <div class="esqueleto esqueleto-linha"></div>
+        </div>
+
+        <div class="container-grafico container-grafico-nomes" id="container-grafico-nomes">
+          <canvas id="grafico-nomes"></canvas>
+        </div>
+
+        <div class="estado-erro oculto" id="erro-ibge"></div>
+      </section>
+
+      <section class="cartao cartao-medio" id="cartao-brasilapi">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Utilidades BR</h2>
+              <span class="etiqueta-api etiqueta-verde">BrasilAPI</span>
+            </div>
+            <p class="subtitulo-cartao">Consulta de CEP e feriados nacionais</p>
+          </div>
+
+          <div class="grupo-abas">
+            <button type="button" class="aba ativa" id="aba-cep">CEP</button>
+            <button type="button" class="aba" id="aba-feriados">Feriados</button>
+          </div>
+        </div>
+
+        <div class="painel-aba" id="painel-cep">
+          <form class="formulario-busca" id="formulario-cep" autocomplete="off">
+            <label class="apenas-leitor-tela" for="campo-cep">Número do CEP</label>
+            <input
+              type="text"
+              id="campo-cep"
+              class="campo-texto"
+              placeholder="00000-000"
+              value="74003-010"
+              maxlength="9"
+              inputmode="numeric"
+            />
+            <button type="submit" class="botao botao-contorno">Consultar</button>
+          </form>
+
+          <div class="resultado-cep" id="resultado-cep">
+            <div class="esqueleto esqueleto-linha"></div>
+            <div class="esqueleto esqueleto-linha"></div>
+            <div class="esqueleto esqueleto-linha"></div>
+          </div>
+        </div>
+
+        <div class="painel-aba oculto" id="painel-feriados">
+          <div class="lista-feriados" id="lista-feriados">
+            <div class="esqueleto esqueleto-linha"></div>
+            <div class="esqueleto esqueleto-linha"></div>
+            <div class="esqueleto esqueleto-linha"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cartao cartao-medio" id="cartao-conselho">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Conselho do Dia</h2>
+              <span class="etiqueta-api etiqueta-coral">Advice Slip</span>
+            </div>
+            <p class="subtitulo-cartao">Frase aleatória (original em inglês)</p>
+          </div>
+          <span class="selo-contador" id="contador-conselhos">0 lidos</span>
+        </div>
+
+        <div class="conteudo-conselho" id="conteudo-conselho">
+          <div class="esqueleto esqueleto-conselho"></div>
+        </div>
+
+        <div class="acoes-cartao">
+          <button type="button" class="botao botao-primario" id="botao-novo-conselho">Novo conselho</button>
+          <button type="button" class="botao botao-contorno" id="botao-copiar-conselho">Copiar frase</button>
+        </div>
+      </section>
+
+      <section class="cartao cartao-largo" id="cartao-cachorro">
+        <div class="cabecalho-cartao">
+          <div>
+            <div class="linha-titulo">
+              <h2 class="titulo-cartao">Pausa do Dia</h2>
+              <span class="etiqueta-api etiqueta-petroleo">Dog CEO API</span>
+            </div>
+            <p class="subtitulo-cartao">Escolha uma raça ou sorteie uma foto nova</p>
+          </div>
+
+          <div class="controles-cachorro">
+            <label class="apenas-leitor-tela" for="seletor-raca">Selecionar raça</label>
+            <select id="seletor-raca" class="campo-selecao">
+              <option value="aleatoria">Todas as raças</option>
+            </select>
+            <button type="button" class="botao botao-contorno" id="botao-novo-cachorro">Outra foto</button>
+          </div>
+        </div>
+
+        <div class="conteudo-cachorro" id="conteudo-cachorro">
+          <div class="esqueleto esqueleto-imagem"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape-pagina">
+      <p class="texto-rodape">APIs utilizadas:</p>
+      <nav class="links-apis">
+        <a href="https://docs.awesomeapi.com.br" target="_blank" rel="noopener noreferrer">AwesomeAPI</a>
+        <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        <a href="https://servicodados.ibge.gov.br/api/docs" target="_blank" rel="noopener noreferrer">IBGE</a>
+        <a href="https://brasilapi.com.br" target="_blank" rel="noopener noreferrer">BrasilAPI</a>
+        <a href="https://api.adviceslip.com" target="_blank" rel="noopener noreferrer">Advice Slip</a>
+        <a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener noreferrer">Dog CEO</a>
+      </nav>
+    </footer>
+  </div>
+
+  <div class="area-notificacoes" id="area-notificacoes"></div>
+</body>
+</html>
